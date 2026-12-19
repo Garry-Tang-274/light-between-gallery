@@ -1,51 +1,78 @@
-# 光隙 · LIGHT BETWEEN
+# 光隙 · Light Between
 
-一个把摄影作品放进三维空间的展览程序。滚动进入展厅，在照片之间漫游，也可以切换影像星图或按主题浏览光桌。
+**[走进展厅 / Open the exhibition](https://garry-tang-274.github.io/light-between-gallery/)**　·　摄影与开发：唐直 / Zhi Tang
 
-A photographic exhibition with a continuous 3D scene, a rotating image atlas and a searchable contact sheet.
+从江对岸看杭州，走近一位戴斗笠的人，再从空中俯瞰一条公路。序厅里的三张照片可以直接点开。想看江面上那一长排灯光，打开第一张，放大后左右滚动就能看清细节。
 
-[打开公开演示 / Open demo](https://garry-tang-274.github.io/light-between-gallery/)
+Three photographs, three distances: a skyline across the river, a man beside a cormorant, and a road seen from above. Open a frame to see the whole photograph, or switch to the contact sheet to browse by subject.
 
-![光隙公开演示的序厅，三张摄影作品悬于深色展场](media/preview.png)
+![光隙序厅，杭州全景、人与鸬鹚和公路三幅照片悬在深色展场中](media/preview.png)
 
-## 先运行
+## 怎么看
 
-需要 Node.js 20.19+ 或 22.12+。在项目目录运行：
+- **漫游展厅**：拖动、滚轮、左右方向键或底部滑杆都能换片。切到「影像星图」可以旋转、缩放，直接选一张看。
+- **作品光桌**：按主题筛选，输入编号、公开文件名或中英文主题搜索。试试 `P002` 或 `城市几何`。设备不支持 WebGL 2 时会直接打开光桌。
+- **大图**：双击放大或还原，键盘按 Esc 返回。手机上左右滑动换片。音效默认关闭，没有背景音乐；界面会跟随系统的减少动态效果设置。
+
+## 本地运行 / Run locally
+
+使用 Node.js 20.19+ 或 22.12+，在项目目录运行：
 
 ```sh
 npm ci
 npm run dev
 ```
 
-打开终端显示的网址。`npm run build` 生成 `docs/`，可直接部署到 GitHub Pages 的 main /docs；资源采用相对基础路径，也可部署到其他静态网站。
+打开终端显示的网址。三张演示照片已随仓库提供，无须下载原图。三维场景使用 Three.js，转场使用 GSAP，Vite 负责构建。
 
-The demo includes three photographs already published in the author's public portfolio. The separate personal exhibition and its full collection are not included in this repository.
+The three demo photographs are included. The gallery runs without a backend, analytics or a connection to a photo service. Build with `npm run build` and serve `docs/` on any static host. For GitHub Pages, choose the `main` branch and `/docs`.
 
-演示只附带三张已经公开过的作品；独立个人展览及完整私人相册不在这个源码包内。
+## 换成自己的照片 / Curate a set
 
-## 可以做什么
+将 [示例清单](tools/curation.example.json) 复制为 `tools/curation.json`。原图放在仓库外，或放在 Git 忽略的 `work/`。相对路径以项目根目录为起点。下面是一份只展出一张照片的清单：
 
-- 序厅、环形漫游和影像星图在同一三维场景内切换。
-- 拖动、滚动、方向键与位置滑杆控制观看；点击照片看大图。
-- 主题筛选、标题/文件名搜索、排序、缩略图导航、放大、全屏与自动播放。
-- 音效默认关闭，没有背景音乐；尊重系统减少动态效果设置。
-- WebGL 不可用时，可使用作品光桌继续查看照片。
+```json
+[
+  {
+    "id": "river_7",
+    "category": "night",
+    "source": "work/river.jpg",
+    "include": true,
+    "status": "finished",
+    "featured": true,
+    "alt": "河岸的灯光映在水面上。"
+  }
+]
+```
 
-Three.js handles the scene, GSAP handles transitions, and Vite builds the static site. There is no account system, upload endpoint or analytics service. Dependency installation uses the package registry; the built exhibition uses its bundled runtime and local demo photos.
+- 只有同时标为 `"include": true` 和 `"status": "finished"` 的照片会进入展览。沿用旧清单时，先给选中的成片补上 `status`。
+- 编号以英文字母或数字开头，可含下划线和短横线，最长 64 个字符，忽略大小写后须唯一。主题可选 `wild`、`street`、`city`、`night`、`nature`。
+- 清单顺序就是浏览顺序。序厅优先显示 `featured` 的作品，不依赖示例编号。「关于」页优先使用第一张竖幅。复用时也请在 [index.html](index.html) 中替换署名和网站地址。
+- `alt` 是给读屏软件的画面描述。照片不自动起名。公开文件名默认是编号加 `.webp`；如需显示其他文件名、日期或相机型号，可填写 `filename`、`date`（YYYY-MM-DD）或 `camera`。
 
-## 换成自己的作品
+安装 Python 3.10+ 和 Pillow 后生成展示副本。HEIC/HEIF 另需 `pillow-heif`，部分 RAW 格式另需 `rawpy`。
 
-1. 将 `tools/curation.example.json` 复制为 `tools/curation.json`，填写你有权展示的照片路径、唯一 ID、标题和分类。自己的清单默认被 Git 忽略。
-2. 安装 Python 与 Pillow，运行 `python tools/prepare_photos.py`。
-3. 查看 `public/photos.json` 与生成副本，确认只含你打算公开的照片，再运行 `npm run build`。
+```sh
+python -m pip install "Pillow>=9.1"
+python tools/prepare_photos.py
+npm run build
+npm run preview
+```
 
-分类使用 `wild`、`street`、`city`、`night`、`nature`。沿用示例中的 `p001`、`p002`、`p005` ID 更换作品，可以保留序厅构图；其他 ID 的序厅位置由 `src/world.js` 中的 `homePoses`、`mobileHome` 配置。标题、首页注记与关于页图片也应同步修改。全部作品仍可在漫游、星图和光桌中浏览。
+每次预处理都会重做三种尺寸的 WebP，最长边分别不超过 360、720、2560 像素。同一编号可以换图。原图不会被覆盖，原文件名、选片笔记和 EXIF/GPS 不会自动写入展览。
 
-预处理只生成 360px、720px 与最长边 2560px 的 WebP 副本，不改原图、不重新调色、不携带原始 EXIF/GPS。清单中 `include=false` 的条目不生成。图像路径须可由本机读取；网页不会扫描你的文件夹。
+**公开前检查两处**：`docs/` 只打包当前清单列出的照片；`public/photos/` 仍可能留有旧副本。公开源码前请检查 `public/photos.json`、图片目录和待提交的文件。不要把原图或本地清单放进公开目录。
 
-标题和描述由你填写，不从文件名猜测拍摄地点。`public/photos.json` 会显示文件名；公开前也应检查文件名是否包含私人信息。替换同 ID、删除或排除旧照片时，先移走 `public/photos/` 中对应的旧生成副本，再重新预处理和构建。
+Copy the example to `tools/curation.json`, set the source paths, and mark each selected photograph with both `include: true` and `status: "finished"`. The script writes new WebP copies, not the originals. Only listed images go into the site build. Before publishing the source repository, also check for earlier exports in `public/photos/`.
 
-Rebuild the bundled public demo from its original public sources with:
+## 检查和重建 / Checks
+
+```sh
+npm test
+python -m unittest discover -s tests -v
+```
+
+重新生成仓库中的三张演示照片时，才需要从[原公开作品集](tools/demo-sources.json)下载原图：
 
 ```sh
 python tools/download_demo.py
@@ -53,16 +80,8 @@ python tools/prepare_photos.py --manifest tools/curation.example.json
 npm run build
 ```
 
-## 发布前检查
+## 许可 / License
 
-```sh
-node --check src/main.js
-node --check src/world.js
-npm run build
-```
+程序代码使用 [MIT License](LICENSE)。示例照片 © Zhi Tang，保留全部权利。复用展厅时请换成自己拍摄或有权展示的照片。依赖许可见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
-然后检查序厅、漫游、星图、主题、搜索空结果恢复及大图。样本数量变化时，界面从清单读取数量，只显示实际有作品的分类。
-
-## 许可
-
-程序代码使用 [MIT License](LICENSE)。示例照片 © Zhi Tang，保留全部权利，不随代码授予再分发或商业使用许可；复用展览请换成自己的照片。依赖条款见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+The MIT license covers the original code only. The photographs are © Zhi Tang, all rights reserved.

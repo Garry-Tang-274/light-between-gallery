@@ -1,26 +1,32 @@
 [
   {
-    "id": "p001",
-    "title": "人与鸬鹚",
-    "category": "street",
-    "include": true,
-    "featured": true,
-    "source": "work/demo-originals/p001.jpg"
-  },
-  {
     "id": "p002",
-    "title": "江畔灯火",
     "category": "city",
     "include": true,
     "featured": true,
-    "source": "work/demo-originals/p002.jpg"
+    "source": "work/demo-originals/p002.jpg",
+    "status": "finished",
+    "alt": "暮色中的杭州天际线，蓝紫色灯光倒映在江面上。",
+    "filename": "p002.jpg"
+  },
+  {
+    "id": "p001",
+    "category": "street",
+    "include": true,
+    "featured": true,
+    "source": "work/demo-originals/p001.jpg",
+    "status": "finished",
+    "alt": "戴斗笠的人坐在栏杆旁，一只鸬鹚停在身侧。",
+    "filename": "p001.jpg"
   },
   {
     "id": "p005",
-    "title": "旷野公路",
     "category": "wild",
     "include": true,
     "featured": true,
-    "source": "work/demo-originals/p005.webp"
+    "source": "work/demo-originals/p005.webp",
+    "status": "finished",
+    "alt": "俯瞰穿过荒地的公路，一辆白车停在路边。",
+    "filename": "p005.webp"
   }
 ]
