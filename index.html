@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#080f14">
-  <meta name="description" content="唐直的摄影展。漫游展厅，或打开光桌，按主题看照片。">
+  <meta name="description" content="唐直摄影选片。漫游三维展厅，从光桌挑一幅放大，或前往完整摄影展。">
   <meta property="og:url" content="https://garry-tang-274.github.io/light-between-gallery/">
   <link rel="canonical" href="https://garry-tang-274.github.io/light-between-gallery/">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -35,7 +35,7 @@
   </header>
   <main>
     <section class="home-panel" id="home-panel" aria-labelledby="hero-title">
-      <div class="eyebrow intro-item"><span class="live-dot"></span> PHOTOGRAPHIC EXHIBITION</div>
+      <div class="eyebrow intro-item"><span class="home-index"></span><span lang="en">SELECTED WORKS</span></div>
       <h1 id="hero-title">
         <span class="title-line"><span>光<span class="title-light">隙</span></span></span>
         <span class="title-line"><span class="home-english" lang="en">Light Between</span></span>
@@ -45,15 +45,15 @@
           <span class="journey-circle" aria-hidden="true">↗</span>
           <span>走进展厅<small>ENTER</small></span>
         </button>
-        <button class="quiet-button" data-view="archive">浏览全部照片 <span aria-hidden="true">↗</span></button>
+        <a class="full-show" href="https://light-between-photo-atelier.garrytang.chatgpt.site/" rel="noreferrer">看完整摄影展 <span aria-hidden="true">↗</span></a>
       </div>
     </section>
     <div class="home-bottom" id="home-bottom">
-      <span class="edition">唐直摄影 · 2026</span>
+      <span class="edition">唐直摄影 <i></i> 2026</span>
       <button class="scroll-invite" id="scroll-enter">
         <span class="scroll-track" aria-hidden="true"></span><span>滚动进入展厅</span>
       </button>
-      <span class="home-index"></span>
+      <div id="home-prints" role="group" aria-label="直接查看序厅选片"></div>
     </div>
     <section class="space-ui" id="space-ui" hidden aria-label="漫游控制">
       <div class="space-mode">
@@ -80,7 +80,7 @@
       <div class="panel-scroll" id="archive-scroll">
         <div class="archive-heading">
           <div><div class="eyebrow" lang="en">CONTACT SHEET</div><h2 id="archive-title">作品光桌</h2></div>
-          <div class="archive-count"><span id="total-count"></span><p>张照片</p></div>
+          <div class="archive-count"><span id="total-count"></span><p>幅选片</p></div>
         </div>
         <div class="archive-toolbar">
           <div id="filters" class="filters" role="group" aria-label="按主题筛选"></div>
@@ -104,6 +104,7 @@
         <div class="photo-grid" id="photo-grid" aria-label="摄影作品"></div>
         <div class="empty-state" id="empty-state" hidden>没有匹配的照片。<button id="reset-search">查看全部作品 ↗</button></div>
         <div class="load-more-wrap"><p id="loaded-note"></p><button id="load-more" class="outline-button">加载更多 <span>＋</span></button></div>
+        <a class="full-show" href="https://light-between-photo-atelier.garrytang.chatgpt.site/" rel="noreferrer">看完整摄影展 <span aria-hidden="true">↗</span></a>
       </div>
     </section>
     <section class="about-panel overlay-panel" id="about-panel" hidden aria-labelledby="about-title">
@@ -112,12 +113,13 @@
         <div class="about-copy">
           <div class="eyebrow" lang="en">ABOUT THE EXHIBITION</div>
           <h2 id="about-title">光隙<br><em lang="en">Light Between</em></h2>
-          <p>摄影 · 唐直<br>在展厅里慢慢看，或从光桌挑一张放大。<br>作品按主题分组，画面没有题名。</p>
+          <p>摄影 · 唐直<br>这里是《光隙》的一组选片。点击照片放大，复制链接，就能把这一幅单独分享给朋友。</p>
           <div class="about-chapters" id="about-chapters"></div>
           <button class="journey-button" data-view="archive">
             <span class="journey-circle" aria-hidden="true">↗</span>
             <span>打开光桌<small>CONTACT SHEET</small></span>
           </button>
+          <a class="full-show" href="https://light-between-photo-atelier.garrytang.chatgpt.site/" rel="noreferrer">看完整摄影展 <span aria-hidden="true">↗</span></a>
           <span class="copyright">© 2026 唐直 · Zhi Tang</span>
         </div>
       </div>
@@ -130,15 +132,21 @@
     <div class="lightbox-top">
       <span class="lightbox-brand">光隙 / IN FOCUS</span>
       <div>
+        <button id="share" class="icon-label" aria-label="复制照片链接"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" aria-hidden="true"><path d="m10.5 13.5 3-3m-1.8-4.2 2.6-2.6a4.25 4.25 0 0 1 6 6l-2.6 2.6m-5.4 5.4-2.6 2.6a4.25 4.25 0 0 1-6-6l2.6-2.6M8 16l8-8"/></svg>复制链接</button>
         <button id="slideshow" class="icon-label" aria-pressed="false">▶ 自动播放</button>
         <button id="zoom" class="icon-label" aria-pressed="false">⊕ 放大</button>
         <button id="fullscreen" class="icon-label">⛶ 全屏</button>
         <button id="close-lightbox" class="close-button" aria-label="关闭大图" autofocus>×</button>
       </div>
     </div>
+    <div class="share-fallback" hidden>
+      <label for="photo-link">手动复制</label>
+      <input id="photo-link" readonly>
+      <button aria-label="收起链接">×</button>
+    </div>
     <div class="lightbox-stage" id="lightbox-stage">
       <button id="prev-photo" class="viewer-arrow prev" aria-label="上一张照片">←</button>
-      <div class="image-viewport" id="image-viewport"><img id="lightbox-image" alt=""></div>
+      <div class="image-viewport" id="image-viewport"><img id="lightbox-image" draggable="false" alt=""></div>
       <button id="next-photo" class="viewer-arrow next" aria-label="下一张照片">→</button>
       <div class="image-error" id="image-error" hidden>照片暂时未能载入。<button id="retry-image">重新加载</button></div>
     </div>
@@ -148,7 +156,8 @@
       <span id="lightbox-counter" class="lightbox-counter"></span>
     </div>
     <div id="filmstrip" class="filmstrip" aria-label="当前展区的照片缩略图"></div>
-    <span class="lightbox-hint">← → 切换 · Esc 返回 · 双击照片放大</span>
+    <span class="lightbox-hint"></span>
+    <div class="toast viewer-toast" role="status"></div>
   </dialog>
   <div id="cursor" class="custom-cursor" aria-hidden="true"><span></span></div>
   <div class="toast" id="toast" role="status"></div>

@@ -1,6 +1,7 @@
 import './style.css';
 import { gsap } from 'gsap';
 import { createWorld } from './world.js';
+import { createViewer, photoPath } from './viewer.js';
 
 const $ = (s) => document.querySelector(s);
 const asset = path => import.meta.env.BASE_URL + path.replace(/^\//, '');
@@ -14,15 +15,18 @@ const categories = [
 const category = (id) => categories.find(c=>c.id===id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let photos=[], filtered=[], filter='all', shown=24, query='', order='curated';
-let viewerList=[], viewerIndex=0, slideshow=null;
+let viewer;
+function openPhoto(id,list=filtered){viewer?.open(id,list);}
 let soundEnabled=false, audioContext=null, toastTimer=null;
 try { soundEnabled=localStorage.getItem('light-between-sound')==='on'; } catch {}
 
 function toast(message){
-  $('#toast').textContent=message;
-  $('#toast').classList.add('visible');
+  const notice=$('#lightbox').open?$('.viewer-toast'):$('#toast');
+  document.querySelectorAll('.toast').forEach(el=>el.classList.remove('visible'));
+  notice.textContent=message;
+  notice.classList.add('visible');
   clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3000);
+  toastTimer=setTimeout(()=>notice.classList.remove('visible'),2500);
 }
 
 function syncSound(){
@@ -69,7 +73,7 @@ function sweep(){
   transitionTimer=setTimeout(()=>document.body.classList.remove('is-transitioning'),1700);
 }
 function setView(next){
-  if(!hasWebGL && (next==='space'||next==='atlas'))next='archive';
+  if(!hasWebGL && next!=='about')next='archive';
   if(next==='space'&&mode==='atlas')next='atlas';
   if(next===view)return;
   const leavingFocus=!!document.activeElement?.closest('#home-bottom,#home-panel,#about-panel,#archive-panel,#space-ui') && panels[view]!==panels[next];
@@ -193,15 +197,22 @@ $('#space-range').addEventListener('input',e=>{
   world?.goTo(index);
 });
 document.addEventListener('keydown',e=>{
-  if(e.target.matches('input,select'))return;
-  if($('#lightbox').open){if(e.key==='ArrowLeft'){e.preventDefault();advance(-1);}if(e.key==='ArrowRight'){e.preventDefault();advance(1);}}
-  else if(view==='space'||view==='atlas'){
+  if($('#lightbox').open||e.altKey||e.ctrlKey||e.metaKey||e.target.matches('input,select'))return;
+  if(view==='space'||view==='atlas'){
     if(e.key==='ArrowLeft'){e.preventDefault();step(-1);}
     if(e.key==='ArrowRight'){e.preventDefault();step(1);}
     if(e.key==='Escape'){setView('home');}
   }else if(e.key==='Escape')setView('home');
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopSlideshow();world?.pause();}else if(hasWebGL&&!$('#lightbox').open)world?.resume();});
+function syncMotion(){
+  const open=$('#lightbox').open;
+  document.body.classList.toggle('modal-open',open);
+  if(document.hidden)viewer?.stop();
+  if(open||document.hidden||!hasWebGL)world?.pause();
+  else world?.resume();
+  if(open)cursor.classList.remove('visible');
+}
+document.addEventListener('visibilitychange',syncMotion);
 const cursor=$('#cursor');
 document.addEventListener('pointermove',e=>{
   if(e.pointerType==='touch'||reduced.matches)return;
@@ -234,7 +245,24 @@ async function initialize(){
     }));
     if(!photos.length)throw new Error('No finished work to show');
     categories.splice(0,categories.length,...categories.filter(c=>photos.some(p=>p.category===c.id)));
-    $('.home-index').textContent=photos.length+' 张照片 / '+categories.length+' 个主题';
+    $('.home-index').textContent=photos.length+' 幅选片';
+    const featured=[...photos.filter(p=>p.featured),...photos.filter(p=>!p.featured)];
+    const rail=$('#home-prints');
+    for(const p of featured.slice(0,5)){
+      const link=document.createElement('a');
+      link.href=photoPath(p);
+      link.setAttribute('aria-label','查看 '+p.id.toUpperCase()+'，'+alt(p));
+      const img=new Image();
+      img.alt='';
+      img.src=p.thumb;
+      link.append(img);
+      link.addEventListener('click',e=>{
+        if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+        e.preventDefault();
+        openPhoto(p.id,photos);
+      });
+      rail.append(link);
+    }
     $('#nav-count').textContent=photos.length;
     $('#total-count').textContent=photos.length;
     $('#sort option[value="date"]').hidden=!photos.some(p=>p.date);
@@ -243,17 +271,26 @@ async function initialize(){
     $('.about-photo img').alt=alt(aboutImage);
     buildFilters();applyFilter();updateSpaceInfo();
     navigation.forEach(button=>{button.disabled=false;});
-    if(matchMedia('(pointer:coarse)').matches){
-      $('#scroll-enter span:last-child').textContent='上滑进入展厅';
-      $('.lightbox-hint').textContent='左右滑动切换 · 双击照片放大';
-    }
+    if(matchMedia('(pointer:coarse)').matches)$('#scroll-enter span:last-child').textContent='上滑进入展厅';
+    viewer=createViewer({photos,category,alt,reduced,tick,toast,syncMotion,
+      showArchive:()=>setView('archive'),
+      onReturn:p=>{
+        if(view==='space'){
+          const index=currentList().indexOf(p);
+          if(index!==-1)world?.goTo(index);
+        }else if(view==='archive'&&document.activeElement===document.body){
+          const card=[...$('#photo-grid').children].find(card=>card.dataset.photo===p.id);
+          (card||$('#filters button'))?.focus();
+        }
+      },
+    });
     try{
       const canvas=document.createElement('canvas');
       const context=canvas.getContext('webgl2',{antialias:true,powerPreference:'high-performance'});
       if(!context){useContactSheet();return;}
       world=createWorld({
         canvas,context,
-        container:$('#world'),photos,reduced,onChange:updateSpaceInfo,
+        container:$('#world'),photos,featured,reduced,onChange:updateSpaceInfo,
         onSelect:(id,list)=>openPhoto(id,list),
         onEnter:()=>{mode='space';setView('space');},
         onHover:hit=>{cursor.querySelector('span').textContent=hit?'查看':view==='home'?'探索':'拖动';}
@@ -263,6 +300,8 @@ async function initialize(){
     }catch(error){
       console.warn('3D gallery unavailable',error);
       useContactSheet();
+    }finally{
+      viewer.route(true);
     }
   }catch(e){
     $('#catalog-error').hidden=false;
@@ -270,92 +309,3 @@ async function initialize(){
   }
 }
 initialize();
-function updateBodyLock(){document.body.classList.toggle('modal-open',$('#lightbox').open);if($('#lightbox').open)world?.pause();else if(hasWebGL&&!document.hidden)world?.resume();}
-function openPhoto(id,list=filtered){
-  viewerList=list.length?[...list]:[...photos];
-  viewerIndex=viewerList.findIndex(p=>p.id===id);
-  if(viewerIndex<0){viewerList=[...photos];viewerIndex=viewerList.findIndex(p=>p.id===id);}
-  if(viewerIndex<0)return;
-  const strip=$('#filmstrip');
-  strip.replaceChildren();
-  for(const p of viewerList){
-    const button=document.createElement('button');
-    button.dataset.id=p.id;
-    button.setAttribute('aria-label','查看 '+p.id.toUpperCase()+'，'+alt(p));
-    const img=document.createElement('img');
-    img.src=filtered.length<=3&&p.width>2*p.height?p.src:p.thumb;img.alt='';img.loading='lazy';
-    button.append(img);strip.append(button);
-  }
-  for(const el of document.querySelectorAll('#slideshow,#prev-photo,#next-photo,#filmstrip,.lightbox-hint'))el.hidden=viewerList.length<2;
-  if(!$('#lightbox').open){$('#lightbox').showModal();cursor.classList.remove('visible');if(!reduced.matches)gsap.fromTo($('#lightbox'),{autoAlpha:0,clipPath:'inset(9% 8% 9% 8%)'},{autoAlpha:1,clipPath:'inset(0% 0% 0% 0%)',duration:.65,ease:'power3.out'});}
-  updateBodyLock();showPhoto();tick(true);
-}
-
-function centerZoom(){
-  const box=$('#image-viewport'),img=$('#lightbox-image');
-  if(!box.classList.contains('zoomed')||!img.naturalWidth)return;
-  const ratio=img.naturalWidth/img.naturalHeight;
-  const width=2*Math.min(box.clientWidth,box.clientHeight*ratio);
-  img.style.width=width+'px';
-  img.style.height=Math.max(box.clientHeight,width/ratio)+'px';
-  box.scrollTop=(box.scrollHeight-box.clientHeight)/2;
-  box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;
-}
-new ResizeObserver(centerZoom).observe($('#image-viewport'));
-function setZoom(value){
-  $('#image-viewport').classList.toggle('zoomed',value);
-  $('#zoom').setAttribute('aria-pressed',String(value));$('#zoom').textContent=value?'⊖ 还原':'⊕ 放大';
-  const img=$('#lightbox-image');
-  img.style.width='';img.style.height='';
-  if(value)centerZoom();
-}
-
-function showPhoto(){
-  const p=viewerList[viewerIndex];if(!p)return;
-  setZoom(false);$('#image-error').hidden=true;
-  const img=$('#lightbox-image');img.style.opacity='.35';img.alt=alt(p);
-  img.onload=()=>{img.style.opacity='1';$('#image-error').hidden=true;centerZoom();};
-  img.onerror=()=>{$('#image-error').hidden=false;img.style.opacity='0';};
-  img.src=p.src;
-  if(img.complete&&img.naturalWidth)img.style.opacity='1';
-  $('#lightbox-category').textContent=category(p.category).name+' · '+p.id.toUpperCase();
-  $('#photo-meta').replaceChildren();
-  const metadata=[p.date,p.camera,p.width+' × '+p.height+' 原片尺寸',p.filename].filter(Boolean);
-  metadata.forEach(t=>{const el=document.createElement('div');el.textContent=t;$('#photo-meta').append(el);});
-  $('#lightbox-counter').textContent=`${String(viewerIndex+1).padStart(2,'0')} / ${String(viewerList.length).padStart(2,'0')}`;
-  $('#filmstrip').querySelectorAll('button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.id===p.id)));
-  const current=$('#filmstrip').querySelector('[aria-current=true]');
-  if(current){const strip=$('#filmstrip');strip.scrollTo({left:current.offsetLeft-strip.offsetLeft-strip.clientWidth/2+current.clientWidth/2,behavior:reduced.matches?'instant':'smooth'});}
-  const next=viewerList[(viewerIndex+1)%viewerList.length];if(next)new Image().src=next.src;
-}
-function advance(direction){if(viewerList.length<2)return;viewerIndex=(viewerIndex+direction+viewerList.length)%viewerList.length;showPhoto();tick();}
-function stopSlideshow(){clearInterval(slideshow);slideshow=null;$('#slideshow').setAttribute('aria-pressed','false');$('#slideshow').textContent='▶ 自动播放';}
-let viewerFullscreen=false;
-function closeLightbox(){stopSlideshow();if(viewerFullscreen&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('#lightbox').close();updateBodyLock();tick();}
-$('#close-lightbox').addEventListener('click',closeLightbox);
-$('#lightbox').addEventListener('cancel',e=>{e.preventDefault();closeLightbox();});
-$('#prev-photo').addEventListener('click',()=>advance(-1));$('#next-photo').addEventListener('click',()=>advance(1));
-$('#zoom').addEventListener('click',()=>setZoom(!$('#image-viewport').classList.contains('zoomed')));
-$('#lightbox-image').addEventListener('dblclick',()=>setZoom(!$('#image-viewport').classList.contains('zoomed')));
-$('#retry-image').addEventListener('click',()=>{const p=viewerList[viewerIndex];$('#lightbox-image').src=`${p.src}?retry=${Date.now()}`;});
-$('#filmstrip').addEventListener('click',e=>{const b=e.target.closest('button');if(b){viewerIndex=viewerList.findIndex(p=>p.id===b.dataset.id);showPhoto();tick();}});
-$('#slideshow').addEventListener('click',()=>{
-  if(slideshow){stopSlideshow();return;}
-  $('#slideshow').setAttribute('aria-pressed','true');$('#slideshow').textContent='Ⅱ 暂停播放';
-  slideshow=setInterval(()=>advance(1),5000);tick();
-});
-$('#fullscreen').hidden=!document.fullscreenEnabled;
-document.addEventListener('fullscreenchange',()=>{
-  if(!document.fullscreenElement)viewerFullscreen=false;
-  $('#fullscreen').textContent=document.fullscreenElement?'⛶ 退出全屏':'⛶ 全屏';
-});
-$('#fullscreen').addEventListener('click',async()=>{
-  try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();viewerFullscreen=true;}}catch{$('#fullscreen').textContent='全屏不可用';}
-});
-let touchStart=null;
-$('#image-viewport').addEventListener('touchstart',e=>{touchStart={x:e.touches[0].clientX,y:e.touches[0].clientY};},{passive:true});
-$('#image-viewport').addEventListener('touchend',e=>{
-  if(!touchStart||$('#image-viewport').classList.contains('zoomed'))return;
-  const dx=e.changedTouches[0].clientX-touchStart.x,dy=e.changedTouches[0].clientY-touchStart.y;
-  if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.4)advance(dx<0?1:-1);touchStart=null;
-},{passive:true});

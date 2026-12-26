@@ -1,2 +1,5 @@
+/index.html text eol=lf
+/docs/index.html text eol=lf
 docs/** linguist-generated=true
-docs/assets/*.js -whitespace
+docs/assets/*.js text eol=lf -whitespace
+docs/assets/*.css text eol=lf

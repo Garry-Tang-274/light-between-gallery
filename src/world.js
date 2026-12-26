@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-export function createWorld({container,canvas,context,photos,reduced,onChange,onSelect,onEnter,onHover}){
+export function createWorld({container,canvas,context,photos,featured,reduced,onChange,onSelect,onEnter,onHover}){
   const renderer=new THREE.WebGLRenderer({canvas,context});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));renderer.setClearColor(0x080f14);renderer.outputColorSpace=THREE.SRGBColorSpace;
   container.append(renderer.domElement);
@@ -11,18 +11,17 @@ export function createWorld({container,canvas,context,photos,reduced,onChange,on
   const plane=new THREE.PlaneGeometry(1,1,20,12),framePlane=new THREE.PlaneGeometry(1,1);
   // The first featured photograph anchors the room. Slots do not depend on demo IDs.
   const homePoses=[
-    [2.7,.07,0,5.75,3.5,-.07,-.17,-.065],
-    [-.1,-1.46,1.35,1.7,2.56,.04,.16,.07],
-    [1.75,2.73,-3,3.3,1.85,.11,.1,.085],
+    [2.7,-.14,0,6.1,2.95,-.05,-.15,-.05],
+    [-.12,-1.47,1.35,1.85,2.78,.04,.16,.07],
+    [1.9,2.36,-2.1,3.5,1.97,.11,.1,.085],
     [5.5,2,-1.5,1.5,2.25,-.08,-.3,.11],
     [5.1,-2,1.5,2.7,1.9,.07,-.22,.10],
   ];
   const mobileHome=[
-    [.9,-2.77,0,5.45,3.12,-.07,-.17,-.08],
+    [.9,-2.77,0,5.5,2.6,-.07,-.17,-.08],
     [-2.15,-3.42,1,1.58,2.4,.02,.1,.08],
-    [-1.35,-1.15,-3,2.9,1.63,.07,.1,-.1],
+    [-1.08,-1.12,-2.1,2.9,1.63,.07,.1,-.08],
   ];
-  const featured=[...photos.filter(p=>p.featured),...photos.filter(p=>!p.featured)];
   const slots=new Map(featured.slice(0,homePoses.length).map((photo,index)=>[photo,index]));
   let view='home',list=[...photos],indexTarget=0,indexPosition=0,current=-1,active=true,raf=0,last=0,transition=1.2,gate=0;
   let width=innerWidth,height=innerHeight,mobile=width<=700&&height>width,down=null,dragged=false,yaw=0,pitch=0,atlasZoom=1;
@@ -97,9 +96,10 @@ export function createWorld({container,canvas,context,photos,reduced,onChange,on
     const worldWidth=view==='home'?(mobile?8:14.5):view==='atlas'?(compact?14.5:26):(mobile?6.7:11.8);
     const cameraZ=worldWidth/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov/2))*camera.aspect);
     // Leave space for the controls above and below the projection on short screens.
-    const minZ=view==='home'?8:view==='space'?(height<600?11.8:9.8):(compact?23:44)*(height<600?1.32:1);
+    const shortLobby=view==='home'&&height<=550&&width>=height;
+    const minZ=view==='home'?(mobile?14.5:11):view==='space'?(height<600?11.8:9.8):(compact?23:44)*(height<600?1.32:1);
     const targetZ=Math.max(minZ,cameraZ)*(view==='atlas'?atlasZoom:1)-(reduced.matches?0:Math.sin(transition*Math.PI)*2);
-    camera.position.z+=(targetZ-camera.position.z)*ease;camera.position.x+=(mouse.x*(view==='home'?.28:.10)-camera.position.x)*ease;
+    camera.position.z+=(targetZ-camera.position.z)*ease;camera.position.x+=((shortLobby?-.85:0)+mouse.x*(view==='home'?.28:.10)-camera.position.x)*ease;
     camera.position.y+=((view==='space'?.98:view==='atlas'?1.1:0)+mouse.y*.10-camera.position.y)*ease;
     root.rotation.y+=((view==='atlas'?yaw+(reduced.matches?0:t*.018):mouse.x*.018)-root.rotation.y)*ease;
     root.rotation.x+=((view==='atlas'?pitch:mouse.y*.014)-root.rotation.x)*ease;
